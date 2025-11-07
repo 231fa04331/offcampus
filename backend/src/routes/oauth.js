@@ -13,6 +13,19 @@ router.post('/google', async (req, res, next) => {
       return res.status(400).json({ message: 'Email and name are required' });
     }
 
+    // Validate Gmail account only (block fake emails)
+    const blockedDomains = ['example.com', 'test.com', 'fake.com', 'dummy.com', 'ethereal.email'];
+    const emailDomain = email.split('@')[1]?.toLowerCase();
+    
+    if (blockedDomains.includes(emailDomain)) {
+      return res.status(400).json({ message: 'Please use a valid Gmail account for professional signup' });
+    }
+
+    // Enforce Gmail for Google OAuth
+    if (!email.endsWith('@gmail.com')) {
+      return res.status(400).json({ message: 'Only valid Gmail accounts are accepted for Google authentication' });
+    }
+
     // Check if user exists
     let user = await User.findOne({ email });
     
@@ -27,6 +40,9 @@ router.post('/google', async (req, res, next) => {
         name,
         email,
         passwordHash,
+        googleId,
+        authProvider: 'google',
+        emailVerified: true,
         role: 'student', // Default role for OAuth users
         profile: {
           avatar: picture

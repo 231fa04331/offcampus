@@ -6,7 +6,10 @@ const UserSchema = new mongoose.Schema(
     name:   { type: String, required: true },
     role:   { type: String, enum: ['student', 'mentor', 'admin'], default: 'student' },
     email:  { type: String, required: true, unique: true },
-    passwordHash: { type: String, required: true },
+    passwordHash: { type: String },
+    emailVerified: { type: Boolean, default: false },
+    googleId: { type: String, sparse: true },
+    authProvider: { type: String, enum: ['local', 'google'], default: 'local' },
     profile: {
       college:   { type: String },
       year:      { type: Number },
@@ -31,6 +34,8 @@ const UserSchema = new mongoose.Schema(
 UserSchema.index({ email: 1 });
 UserSchema.index({ userId: 1 });
 UserSchema.index({ role: 1 });
+UserSchema.index({ googleId: 1 }, { sparse: true });
 UserSchema.index({ 'profile.location': '2dsphere' }); // Geospatial index for location-based queries
+UserSchema.index({ isActive: 1, deletedAt: 1 });
 
 module.exports = mongoose.model('User', UserSchema);

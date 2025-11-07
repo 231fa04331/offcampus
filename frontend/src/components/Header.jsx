@@ -8,30 +8,33 @@ function Header({ user, onLogout }) {
   const isActive = (path) => location.pathname === path;
 
   return (
-    <header className="bg-white shadow-lg">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
-          <div className="flex items-center space-x-8">
-            <Link to="/dashboard" className="flex items-center space-x-2">
-              <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-blue-600 rounded-lg flex items-center justify-center">
-                <Home className="w-6 h-6 text-white" />
+    <header className="bg-white shadow-lg sticky top-0 z-50">
+      <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
+        <div className="flex justify-between items-center h-14 sm:h-16">
+          <div className="flex items-center space-x-2 sm:space-x-8 overflow-hidden">
+            <Link to="/dashboard" className="flex items-center space-x-1 sm:space-x-2 flex-shrink-0">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-purple-500 to-blue-600 rounded-lg flex items-center justify-center">
+                <Home className="w-4 h-4 sm:w-6 sm:h-6 text-white" />
               </div>
-              <span className="text-xl font-bold bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
+              <span className="text-sm sm:text-xl font-bold bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent hidden sm:inline truncate max-w-[120px] md:max-w-none">
                 Off-Campus Support
+              </span>
+              <span className="text-xs font-bold bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent sm:hidden">
+                OCS
               </span>
             </Link>
 
-            <nav className="hidden md:flex space-x-1">
+            <nav className="hidden lg:flex space-x-1 flex-wrap">
               <Link
                 to="/dashboard"
-                className={`px-4 py-2 rounded-lg transition-colors flex items-center space-x-2 ${
+                className={`px-2 lg:px-4 py-2 rounded-lg transition-colors flex items-center space-x-1 lg:space-x-2 text-sm lg:text-base ${
                   isActive('/dashboard')
                     ? 'bg-purple-100 text-purple-700 font-semibold'
                     : 'text-gray-700 hover:bg-gray-100'
                 }`}
               >
                 <Home className="w-4 h-4" />
-                <span>Dashboard</span>
+                <span className="hidden lg:inline">Dashboard</span>
               </Link>
               <Link
                 to="/bookings"

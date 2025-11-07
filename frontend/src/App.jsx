@@ -1,7 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
-import { useState, useEffect } from 'react';
-import Login from './pages/Login';
+import { useState, useEffect, Component } from 'react';
+import OTPLogin from './pages/OTPLogin';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import Bookings from './pages/Bookings';
@@ -57,10 +57,34 @@ function App() {
   }
 
   return (
-    <Router>
-      <div className="min-h-screen">
-        <Toaster position="top-right" />
-        <Routes>
+    <ErrorBoundary>
+      <Router>
+        <div className="min-h-screen">
+          <Toaster 
+            position="top-right"
+            toastOptions={{
+              duration: 4000,
+              style: {
+                background: '#363636',
+                color: '#fff',
+              },
+              success: {
+                duration: 3000,
+                iconTheme: {
+                  primary: '#10b981',
+                  secondary: '#fff',
+                },
+              },
+              error: {
+                duration: 5000,
+                iconTheme: {
+                  primary: '#ef4444',
+                  secondary: '#fff',
+                },
+              },
+            }}
+          />
+          <Routes>
           <Route
             path="/landing"
             element={<Landing />}
@@ -68,7 +92,7 @@ function App() {
           <Route
             path="/login"
             element={
-              user ? <Navigate to="/dashboard" /> : <Login onLogin={handleLogin} />
+              user ? <Navigate to="/dashboard" /> : <OTPLogin onLogin={handleLogin} />
             }
           />
           <Route
@@ -170,10 +194,59 @@ function App() {
             }
           />
           <Route path="/" element={user ? <Navigate to="/dashboard" /> : <Navigate to="/landing" />} />
-        </Routes>
-      </div>
-    </Router>
+          </Routes>
+        </div>
+      </Router>
+    </ErrorBoundary>
   );
+}
+
+// Error Boundary Component
+class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error, errorInfo) {
+    console.error('Application Error:', error, errorInfo);
+    
+    // Log error to service (you can add your logging service here)
+    if (process.env.NODE_ENV === 'production') {
+      // Send to logging service
+      console.log('Error logged:', { error: error.message, stack: error.stack });
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-50 to-blue-50 p-4">
+          <div className="max-w-md w-full bg-white rounded-2xl shadow-2xl p-8 text-center">
+            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <span className="text-3xl">⚠️</span>
+            </div>
+            <h1 className="text-2xl font-bold text-gray-800 mb-2">Oops! Something went wrong</h1>
+            <p className="text-gray-600 mb-6">
+              We're sorry, but something unexpected happened. Please try refreshing the page.
+            </p>
+            <button
+              onClick={() => window.location.reload()}
+              className="px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-lg font-semibold hover:from-purple-700 hover:to-blue-700 transition-all duration-200"
+            >
+              Refresh Page
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
 }
 
 export default App;

@@ -22,15 +22,20 @@ router.post('/', async (req, res, next) => {
       maxMarks: maxMarks || 100
     });
 
-    // Notify students
-    const students = await User.find({ role: 'student' });
-    for (const student of students) {
-      await Notification.create({
-        userId: student.userId,
+    // FIXED: Notify only students assigned to this mentor
+    const students = await User.find({ 
+      role: 'student',
+      mentor: req.user._id
+    });
+    
+    if (students.length > 0) {
+      const notifications = students.map(student => ({
+        user: student._id,
         title: 'New Assignment',
-        body: `New assignment: ${title} for ${course}`,
+        message: `New assignment: ${title} for ${course}. Due: ${new Date(dueDate).toLocaleDateString()}`,
         type: 'assignment'
-      });
+      }));
+      await Notification.insertMany(notifications);
     }
 
     res.status(201).json({ assignment });
@@ -39,7 +44,7 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-/* ---------- Get assignments (students see all, mentors see their own) ---------- */
+/* ---------- Get assignments (students see only assigned mentor's assignments, mentors see their own) ---------- */
 router.get('/', async (req, res, next) => {
   try {
     let assignments;
@@ -48,7 +53,30 @@ router.get('/', async (req, res, next) => {
         .populate('submissions.student', 'userId name')
         .sort({ dueDate: 1 })
         .lean();
+    } else if (req.user.role === 'student') {
+      // FIXED: Only show assignments from student's assigned mentor
+      const student = await User.findById(req.user.id);
+      if (!student.mentor) {
+        return res.json({ assignments: [], message: 'No mentor assigned yet' });
+      }
+      
+      assignments = await Assignment.find({ 
+        mentor: student.mentor,
+        status: 'active' 
+      })
+        .populate('mentor', 'userId name')
+        .sort({ dueDate: 1 })
+        .lean();
+        
+      // Add student's submission status to each assignment
+      assignments = assignments.map(assignment => ({
+        ...assignment,
+        mySubmission: assignment.submissions.find(
+          sub => sub.student.toString() === req.user.id
+        )
+      }));
     } else {
+      // Admin can see all
       assignments = await Assignment.find({ status: 'active' })
         .populate('mentor', 'userId name')
         .sort({ dueDate: 1 })
