@@ -1,0 +1,185 @@
+import { Link, useLocation } from 'react-router-dom';
+import { LogOut, Home, Calendar, Users, Bell, Shield, UserPlus, BookOpen } from 'lucide-react';
+import LanguageSwitcher from './LanguageSwitcher';
+
+function Header({ user, onLogout }) {
+  const location = useLocation();
+
+  const isActive = (path) => location.pathname === path;
+
+  return (
+    <header className="bg-white shadow-lg">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex justify-between items-center h-16">
+          <div className="flex items-center space-x-8">
+            <Link to="/dashboard" className="flex items-center space-x-2">
+              <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-blue-600 rounded-lg flex items-center justify-center">
+                <Home className="w-6 h-6 text-white" />
+              </div>
+              <span className="text-xl font-bold bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
+                Off-Campus Support
+              </span>
+            </Link>
+
+            <nav className="hidden md:flex space-x-1">
+              <Link
+                to="/dashboard"
+                className={`px-4 py-2 rounded-lg transition-colors flex items-center space-x-2 ${
+                  isActive('/dashboard')
+                    ? 'bg-purple-100 text-purple-700 font-semibold'
+                    : 'text-gray-700 hover:bg-gray-100'
+                }`}
+              >
+                <Home className="w-4 h-4" />
+                <span>Dashboard</span>
+              </Link>
+              <Link
+                to="/bookings"
+                className={`px-4 py-2 rounded-lg transition-colors flex items-center space-x-2 ${
+                  isActive('/bookings')
+                    ? 'bg-purple-100 text-purple-700 font-semibold'
+                    : 'text-gray-700 hover:bg-gray-100'
+                }`}
+              >
+                <Calendar className="w-4 h-4" />
+                <span>Bookings</span>
+              </Link>
+              <Link
+                to="/mentor"
+                className={`px-4 py-2 rounded-lg transition-colors flex items-center space-x-2 ${
+                  isActive('/mentor')
+                    ? 'bg-purple-100 text-purple-700 font-semibold'
+                    : 'text-gray-700 hover:bg-gray-100'
+                }`}
+              >
+                <Users className="w-4 h-4" />
+                <span>Mentor</span>
+              </Link>
+              <Link
+                to="/notifications"
+                className={`px-4 py-2 rounded-lg transition-colors flex items-center space-x-2 ${
+                  isActive('/notifications')
+                    ? 'bg-purple-100 text-purple-700 font-semibold'
+                    : 'text-gray-700 hover:bg-gray-100'
+                }`}
+              >
+                <Bell className="w-4 h-4" />
+                <span>Notifications</span>
+              </Link>
+              <Link
+                to="/clubs"
+                className={`px-4 py-2 rounded-lg transition-colors flex items-center space-x-2 ${
+                  isActive('/clubs')
+                    ? 'bg-purple-100 text-purple-700 font-semibold'
+                    : 'text-gray-700 hover:bg-gray-100'
+                }`}
+              >
+                <UserPlus className="w-4 h-4" />
+                <span>Clubs</span>
+              </Link>
+              {user?.role === 'student' && (
+                <>
+                  <Link
+                    to="/holidays"
+                    className={`px-4 py-2 rounded-lg transition-colors flex items-center space-x-2 ${
+                      isActive('/holidays')
+                        ? 'bg-purple-100 text-purple-700 font-semibold'
+                        : 'text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    <Calendar className="w-4 h-4" />
+                    <span>Holidays</span>
+                  </Link>
+                  <Link
+                    to="/assignments"
+                    className={`px-4 py-2 rounded-lg transition-colors flex items-center space-x-2 ${
+                      isActive('/assignments')
+                        ? 'bg-purple-100 text-purple-700 font-semibold'
+                        : 'text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    <BookOpen className="w-4 h-4" />
+                    <span>Assignments</span>
+                  </Link>
+                  <Link
+                    to="/sessions"
+                    className={`px-4 py-2 rounded-lg transition-colors flex items-center space-x-2 ${
+                      isActive('/sessions')
+                        ? 'bg-purple-100 text-purple-700 font-semibold'
+                        : 'text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    <Calendar className="w-4 h-4" />
+                    <span>Sessions</span>
+                  </Link>
+                </>
+              )}
+              {user?.role === 'mentor' && (
+                <>
+                  <Link
+                    to="/assignments"
+                    className={`px-4 py-2 rounded-lg transition-colors flex items-center space-x-2 ${
+                      isActive('/assignments')
+                        ? 'bg-purple-100 text-purple-700 font-semibold'
+                        : 'text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    <BookOpen className="w-4 h-4" />
+                    <span>Assignments</span>
+                  </Link>
+                  <Link
+                    to="/sessions"
+                    className={`px-4 py-2 rounded-lg transition-colors flex items-center space-x-2 ${
+                      isActive('/sessions')
+                        ? 'bg-purple-100 text-purple-700 font-semibold'
+                        : 'text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    <Calendar className="w-4 h-4" />
+                    <span>Sessions</span>
+                  </Link>
+                </>
+              )}
+              {user?.role === 'admin' && (
+                <Link
+                  to="/admin"
+                  className={`px-4 py-2 rounded-lg transition-colors flex items-center space-x-2 ${
+                    isActive('/admin')
+                      ? 'bg-purple-100 text-purple-700 font-semibold'
+                      : 'text-gray-700 hover:bg-gray-100'
+                  }`}
+                >
+                  <Shield className="w-4 h-4" />
+                  <span>Admin</span>
+                </Link>
+              )}
+            </nav>
+          </div>
+
+          <div className="flex items-center space-x-4">
+            <LanguageSwitcher />
+            <Link to="/profile" className="hidden sm:flex items-center space-x-2 hover:opacity-80 transition-opacity">
+              <div className="w-8 h-8 bg-gradient-to-br from-purple-500 to-blue-600 rounded-full flex items-center justify-center text-white font-semibold">
+                {user?.name?.charAt(0).toUpperCase() || 'U'}
+              </div>
+              <div className="flex flex-col">
+                <span className="text-sm font-semibold text-gray-800">{user?.name}</span>
+                <span className="text-xs text-gray-500 capitalize">{user?.role}</span>
+              </div>
+            </Link>
+            <button
+              onClick={onLogout}
+              className="flex items-center space-x-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
+              <span className="hidden sm:inline">Logout</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export default Header;
+
