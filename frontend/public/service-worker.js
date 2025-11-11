@@ -24,39 +24,50 @@ self.addEventListener('install', (event) => {
 
 // Fetch event - serve from cache when offline
 self.addEventListener('fetch', (event) => {
+  const request = event.request;
+
+  // Only handle GET requests. Let POST/PUT/DELETE/etc go straight to the network.
+  if (request.method !== 'GET') {
+    return;
+  }
+
+  const url = new URL(request.url);
+
+  // Bypass API calls and Vite dev/HMR assets. These should never be cached by the SW.
+  const isApi = url.pathname.startsWith('/api');
+  const isViteClient = url.pathname.startsWith('/@vite') || url.pathname.startsWith('/@react-refresh');
+  if (isApi || isViteClient) {
+    return;
+  }
+
   event.respondWith(
-    caches.match(event.request)
-      .then((response) => {
-        // Cache hit - return response
-        if (response) {
-          return response;
-        }
+    caches.match(request).then((cached) => {
+      if (cached) {
+        return cached;
+      }
 
-        // Clone the request
-        const fetchRequest = event.request.clone();
+      // Fetch from network and cache successful GET responses
+      return fetch(request)
+        .then((networkResponse) => {
+          if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
+            return networkResponse;
+          }
 
-        return fetch(fetchRequest)
-          .then((response) => {
-            // Check if valid response
-            if (!response || response.status !== 200 || response.type !== 'basic') {
-              return response;
-            }
-
-            // Clone the response
-            const responseToCache = response.clone();
-
-            caches.open(CACHE_NAME)
-              .then((cache) => {
-                cache.put(event.request, responseToCache);
-              });
-
-            return response;
-          })
-          .catch(() => {
-            // Return offline page if network fails
-            return caches.match('/offline.html');
+          const responseToCache = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(request, responseToCache);
           });
-      })
+
+          return networkResponse;
+        })
+        .catch(() => {
+          // If navigation fails (offline), show offline page
+          if (request.mode === 'navigate') {
+            return caches.match('/offline.html');
+          }
+          // Otherwise, just fail silently
+        });
+    })
   );
 });
 

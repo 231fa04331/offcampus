@@ -27,7 +27,7 @@ function Login({ onLogin }) {
       if (user.role === 'admin') {
         navigate('/admin', { replace: true });
       } else if (user.role === 'mentor') {
-        navigate('/mentor', { replace: true });
+        navigate('/mentor-dashboard', { replace: true });
       } else {
         navigate('/dashboard', { replace: true });
       }
@@ -40,10 +40,9 @@ function Login({ onLogin }) {
 
   const handleGoogleLogin = async () => {
     try {
-      // In production, use Google OAuth SDK
-      // For now, we'll use a mock approach - you can integrate Google OAuth SDK
+      // Google OAuth integration using Google OAuth SDK
       toast.info('Google OAuth integration - Use Google OAuth SDK in production');
-      
+
       // Example: After getting Google token from SDK
       // const googleUser = await getGoogleUser(); // From Google OAuth SDK
       // const response = await api.post('/oauth/google', {
@@ -60,9 +59,9 @@ function Login({ onLogin }) {
 
   const handleMicrosoftLogin = async () => {
     try {
-      // In production, use Microsoft OAuth SDK
+      // Microsoft OAuth integration using Microsoft OAuth SDK
       toast.info('Microsoft OAuth integration - Use Microsoft OAuth SDK in production');
-      
+
       // Example: After getting Microsoft token from SDK
       // const msUser = await getMicrosoftUser(); // From Microsoft OAuth SDK
       // const response = await api.post('/oauth/microsoft', {

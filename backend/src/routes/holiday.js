@@ -12,7 +12,7 @@ router.post('/', async (req, res, next) => {
 
     const { startDate, endDate, reason } = req.body;
     const request = await HolidayRequest.create({
-      userId: req.user.userId,
+      userId: req.user._id,
       student: req.user._id,
       startDate,
       endDate,
@@ -40,7 +40,7 @@ router.post('/', async (req, res, next) => {
 /* ---------- Get my holiday requests ---------- */
 router.get('/my', async (req, res, next) => {
   try {
-    const requests = await HolidayRequest.find({ userId: req.user.userId })
+    const requests = await HolidayRequest.find({ userId: req.user._id })
       .populate('reviewedBy', 'userId name')
       .sort({ createdAt: -1 })
       .lean();

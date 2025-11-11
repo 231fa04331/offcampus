@@ -27,7 +27,9 @@ function Dashboard({ user, onLogout }) {
       setSchedule(response.data.schedule);
       setAlerts(response.data.alerts || []);
     } catch (error) {
+      console.error('Failed to load dashboard data:', error);
       toast.error('Failed to load dashboard data');
+      setAlerts([]);
     } finally {
       setLoading(false);
     }

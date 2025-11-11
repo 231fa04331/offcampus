@@ -28,6 +28,7 @@ function AdminEnhanced({ user, onLogout }) {
   const [bookingStats, setBookingStats] = useState(null);
   const [mentorStats, setMentorStats] = useState(null);
   const [pendingHolidays, setPendingHolidays] = useState([]);
+  const [pendingMentorRequests, setPendingMentorRequests] = useState([]);
   const [deletionRequests, setDeletionRequests] = useState([]);
   const [lowEngagers, setLowEngagers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -35,6 +36,7 @@ function AdminEnhanced({ user, onLogout }) {
   const [assignMentorForm, setAssignMentorForm] = useState({ studentId: '', mentorId: '' });
   const [allStudents, setAllStudents] = useState([]);
   const [allMentors, setAllMentors] = useState([]);
+  const [userSearch, setUserSearch] = useState('');
 
   useEffect(() => {
     fetchAllData();
@@ -42,15 +44,16 @@ function AdminEnhanced({ user, onLogout }) {
 
   const fetchAllData = async () => {
     try {
-      const [eng, checkins, users, bookings, mentors, holidays, deletions, engagers] = await Promise.all([
-        api.get('/analytics/engagement?days=30'),
-        api.get('/analytics/checkins?days=30'),
-        api.get('/analytics/users'),
-        api.get('/analytics/bookings?days=30'),
-        api.get('/analytics/mentors'),
-        api.get('/holiday/pending'),
-        api.get('/admin/deletion-requests'),
-        api.get('/admin/low-engagers')
+      const [eng, checkins, users, bookings, mentors, holidays, deletions, engagers, mentorRequests] = await Promise.all([
+        api.get('/analytics/engagement?days=30').catch(err => { console.error("Engagement analytics failed:", err); return { data: {} }; }),
+        api.get('/analytics/checkins?days=30').catch(err => { console.error("Check-in analytics failed:", err); return { data: {} }; }),
+        api.get('/analytics/users').catch(err => { console.error("User analytics failed:", err); return { data: {} }; }),
+        api.get('/analytics/bookings?days=30').catch(err => { console.error("Booking analytics failed:", err); return { data: {} }; }),
+        api.get('/analytics/mentors').catch(err => { console.error("Mentor analytics failed:", err); return { data: {} }; }),
+        api.get('/holiday/pending').catch(err => { console.error("Pending holidays fetch failed:", err); return { data: { requests: [] } }; }),
+        api.get('/admin/deletion-requests').catch(err => { console.error("Deletion requests fetch failed:", err); return { data: { users: [] } }; }),
+        api.get('/admin/low-engagers').catch(err => { console.error("Low engagers fetch failed:", err); return { data: { lowEngagers: [] } }; }),
+        api.get('/mentor/requests/pending').catch(err => { console.error("Pending mentor requests fetch failed:", err); return { data: { requests: [] } }; })
       ]);
 
       // Fetch users separately
@@ -62,20 +65,44 @@ function AdminEnhanced({ user, onLogout }) {
         setAllMentors(mentorsRes.data.users || []);
       } catch (error) {
         console.error('Failed to fetch users:', error);
+        setAllStudents([]);
+        setAllMentors([]);
       }
 
-      setEngagementData(eng.data);
-      setCheckInData(checkins.data);
-      setUserStats(users.data);
-      setBookingStats(bookings.data);
-      setMentorStats(mentors.data);
+      setEngagementData(eng.data || {});
+      setCheckInData(checkins.data || {});
+      setUserStats(users.data || {});
+      setBookingStats(bookings.data || {});
+      setMentorStats(mentors.data || {});
       setPendingHolidays(holidays.data.requests || []);
+      setPendingMentorRequests(mentorRequests.data.requests || []);
       setDeletionRequests(deletions.data.users || []);
       setLowEngagers(engagers.data.lowEngagers || []);
     } catch (error) {
+      console.error('Failed to load admin data:', error);
       toast.error('Failed to load admin data');
+      // Set empty defaults
+      setEngagementData({});
+      setCheckInData({});
+      setUserStats({});
+      setBookingStats({});
+      setMentorStats({});
+      setPendingHolidays([]);
+      setPendingMentorRequests([]);
+      setDeletionRequests([]);
+      setLowEngagers([]);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleMentorRequestReview = async (matchId, status) => {
+    try {
+        await api.patch(`/admin/mentor-request/${matchId}`, { status });
+        toast.success(`Mentor request ${status}.`);
+        fetchAllData();
+    } catch (error) {
+        toast.error(error.response?.data?.message || 'Failed to review request');
     }
   };
 
@@ -152,6 +179,16 @@ function AdminEnhanced({ user, onLogout }) {
             Mentor Management
           </button>
           <button
+            onClick={() => setActiveTab('mentor-requests')}
+            className={`flex-1 px-4 py-2 rounded-lg font-semibold transition-all relative ${
+                activeTab === 'mentor-requests' ? 'bg-white text-purple-600' : 'text-white hover:bg-white/20'
+            }`}>
+            Mentor Requests
+            {pendingMentorRequests.length > 0 && (
+                <span className="absolute top-0 right-0 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">{pendingMentorRequests.length}</span>
+            )}
+          </button>
+          <button
             onClick={() => setActiveTab('holidays')}
             className={`flex-1 px-4 py-2 rounded-lg font-semibold transition-all ${
               activeTab === 'holidays' ? 'bg-white text-purple-600' : 'text-white hover:bg-white/20'
@@ -168,6 +205,30 @@ function AdminEnhanced({ user, onLogout }) {
             User Management
           </button>
         </div>
+
+        {activeTab === 'mentor-requests' && (
+            <div className="bg-white/90 backdrop-blur rounded-xl p-6 shadow-lg">
+                <h2 className="text-2xl font-bold text-gray-800 mb-4">Pending Mentor Requests</h2>
+                {pendingMentorRequests.length === 0 ? (
+                    <p className="text-gray-600">No pending mentor requests.</p>
+                ) : (
+                    <div className="space-y-4">
+                        {pendingMentorRequests.map(req => (
+                            <div key={req._id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                                <div>
+                                    <p><span className="font-semibold">{req.student.name}</span> ({req.student.email})</p>
+                                    <p className="text-sm text-gray-500">requested <span className="font-semibold">{req.mentor.name}</span></p>
+                                </div>
+                                <div className="flex space-x-2">
+                                    <button onClick={() => handleMentorRequestReview(req._id, 'active')} className="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600">Approve</button>
+                                    <button onClick={() => handleMentorRequestReview(req._id, 'rejected')} className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600">Reject</button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+        )}
 
         {activeTab === 'dashboard' && (
           <>
@@ -478,6 +539,32 @@ function AdminEnhanced({ user, onLogout }) {
                     <p className="text-gray-600 capitalize">{role._id}s</p>
                   </div>
                 ))}
+              </div>
+            </div>
+            <div className="bg-white/90 backdrop-blur rounded-xl p-6 shadow-lg">
+              <h2 className="text-xl font-bold text-gray-800 mb-4">User Search</h2>
+              <input
+                type="text"
+                placeholder="Search by name, email, or ID..."
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 mb-4"
+              />
+              <div className="space-y-3 max-h-96 overflow-y-auto">
+                {[...allStudents, ...allMentors]
+                  .filter(u => 
+                    u.name.toLowerCase().includes(userSearch.toLowerCase()) ||
+                    u.email.toLowerCase().includes(userSearch.toLowerCase()) ||
+                    u.userId.toLowerCase().includes(userSearch.toLowerCase())
+                  )
+                  .map(u => (
+                    <div key={u._id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                      <div>
+                        <p className="font-semibold text-gray-800">{u.name} <span className="text-sm text-gray-500">({u.userId})</span></p>
+                        <p className="text-sm text-gray-600">{u.email} - <span className="capitalize font-medium text-purple-600">{u.role}</span></p>
+                      </div>
+                    </div>
+                  ))}
               </div>
             </div>
           </div>

@@ -3,35 +3,46 @@ import toast from 'react-hot-toast';
 import api from '../api/axios';
 import Header from '../components/Header';
 import MentorCard from '../components/MentorCard';
-import { Users, UserCheck, MessageCircle } from 'lucide-react';
+import { Users, UserCheck, MessageCircle, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 function Mentor({ user, onLogout }) {
   const [mentor, setMentor] = useState(null);
   const [mentees, setMentees] = useState([]);
+  const [availableMentors, setAvailableMentors] = useState([]);
+  const [pendingRequest, setPendingRequest] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (user?.role === 'student') {
-      // Students can request/view their mentor
-      fetchMentor();
+      fetchMentorDetails();
+      fetchAvailableMentors();
     } else if (user?.role === 'mentor') {
-      // Mentors can view their mentees
       fetchMentees();
     }
   }, [user]);
 
-  const fetchMentor = async () => {
+  const fetchMentorDetails = async () => {
     try {
-      const response = await api.get('/mentor/my-mentor');
-      if (response.data.mentor) {
-        setMentor(response.data.mentor);
+      const { data } = await api.get('/mentor/my-mentor');
+      if (data.mentor) {
+        setMentor(data.mentor);
+      } else if (data.pendingRequest) {
+        setPendingRequest(data.pendingRequest);
       }
     } catch (error) {
-      // Mentor might not be assigned yet
-      console.log('No mentor assigned');
+      console.error('Error fetching mentor details:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchAvailableMentors = async () => {
+    try {
+        const { data } = await api.get('/mentor');
+        setAvailableMentors(data.mentors || []);
+    } catch (error) {
+        toast.error('Failed to load available mentors');
     }
   };
 
@@ -46,11 +57,11 @@ function Mentor({ user, onLogout }) {
     }
   };
 
-  const handleRequestMentor = async () => {
+  const handleRequestMentor = async (mentorId) => {
     try {
-      const response = await api.post('/mentor/request');
-      setMentor(response.data);
-      toast.success(`Mentor assigned: ${response.data.mentorName}`);
+      const response = await api.post('/mentor/request', { mentorId });
+      toast.success(response.data.message);
+      fetchMentorDetails(); // Refresh state
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to request mentor');
     }
@@ -84,18 +95,21 @@ function Mentor({ user, onLogout }) {
                   </Link>
                 </div>
               </div>
+            ) : pendingRequest ? (
+                <div className="bg-white/90 backdrop-blur rounded-xl p-12 text-center shadow-lg">
+                    <Clock className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+                    <h3 className="text-xl font-bold text-gray-800 mb-2">Mentor Request Pending</h3>
+                    <p className="text-gray-600 mb-6">Your request for a mentor is awaiting admin approval.</p>
+                </div>
             ) : (
-              <div className="bg-white/90 backdrop-blur rounded-xl p-12 text-center shadow-lg">
-                <Users className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-xl font-bold text-gray-800 mb-2">No Mentor Assigned</h3>
-                <p className="text-gray-600 mb-6">Request a mentor to get personalized support</p>
-                <button
-                  onClick={handleRequestMentor}
-                  className="bg-gradient-to-r from-purple-500 to-blue-600 text-white px-8 py-3 rounded-lg font-semibold hover:from-purple-600 hover:to-blue-700 transition-all flex items-center space-x-2 mx-auto"
-                >
-                  <UserCheck className="w-5 h-5" />
-                  <span>Request Mentor</span>
-                </button>
+              <div className="bg-white/90 backdrop-blur rounded-xl p-12 shadow-lg">
+                <h3 className="text-2xl font-bold text-gray-800 mb-4">Request a Mentor</h3>
+                <p className="text-gray-600 mb-6">Choose a mentor from the list below.</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {availableMentors.map(m => (
+                        <MentorCard key={m._id} mentor={m} onRequest={handleRequestMentor} />
+                    ))}
+                </div>
               </div>
             )}
           </>

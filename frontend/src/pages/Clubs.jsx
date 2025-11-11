@@ -19,7 +19,13 @@ function Clubs({ user, onLogout }) {
 
   const fetchClubs = async () => {
     try {
-      const response = await api.get('/club');
+      const response = await api.get('/club', {
+        headers: {
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache',
+          'Expires': '0',
+        }
+      });
       setClubs(response.data.clubs || []);
     } catch (error) {
       toast.error('Failed to load clubs');
@@ -30,10 +36,17 @@ function Clubs({ user, onLogout }) {
 
   const fetchMyClubs = async () => {
     try {
-      const response = await api.get('/club/my/memberships');
+      const response = await api.get('/club/my/memberships', {
+        headers: {
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache',
+          'Expires': '0',
+        }
+      });
       setMyClubs(response.data.clubs || []);
     } catch (error) {
-      console.error('Failed to load my clubs');
+      console.error('Failed to load my clubs:', error);
+      setMyClubs([]);
     }
   };
 

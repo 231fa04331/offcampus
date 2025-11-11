@@ -3,11 +3,11 @@ const MentorSession = require('../models/MentorSession');
 const Notification = require('../models/Notification');
 const User = require('../models/User');
 
-/* ---------- Schedule mentor session (students only) ---------- */
+/* ---------- Request mentor session (students only) ---------- */
 router.post('/', async (req, res, next) => {
   try {
     if (req.user.role !== 'student') {
-      return res.status(403).json({ message: 'Only students can schedule sessions' });
+      return res.status(403).json({ message: 'Only students can request sessions' });
     }
 
     const { mentorId, date, time, duration, topic, location } = req.body;
@@ -25,21 +25,22 @@ router.post('/', async (req, res, next) => {
       time,
       duration: duration || 60,
       topic,
-      location: location || 'Online'
+      location: location || 'Online',
+      status: 'pending'
     });
 
     // Notify mentor
     const mentor = await User.findById(mentorId);
     if (mentor) {
       await Notification.create({
-        userId: mentor.userId,
-        title: 'New Mentor Session Scheduled',
-        body: `${req.user.name} scheduled a session on ${new Date(date).toLocaleDateString()} at ${time}`,
+        userId: mentor._id,
+        title: 'New Session Request',
+        body: `${req.user.name} requested a session on ${new Date(date).toLocaleDateString()} at ${time}`,
         type: 'mentor'
       });
     }
 
-    res.status(201).json({ session });
+    res.status(201).json({ session, message: 'Session request sent for mentor approval' });
   } catch (e) {
     next(e);
   }
@@ -86,6 +87,30 @@ router.patch('/:id/status', async (req, res, next) => {
     session.status = status;
     if (notes) session.notes = notes;
     await session.save();
+
+    // Notify the other party about status change
+    if (status === 'scheduled') {
+      const student = await User.findById(session.student);
+      if (student) {
+        await Notification.create({
+          userId: student._id,
+          title: 'Session Request Approved',
+          body: `Your session request for ${new Date(session.date).toLocaleDateString()} has been approved by your mentor.`,
+          type: 'mentor'
+        });
+      }
+    } else if (status === 'cancelled') {
+      const otherParty = req.user.role === 'mentor' ? session.student : session.mentor;
+      const otherUser = await User.findById(otherParty);
+      if (otherUser) {
+        await Notification.create({
+          userId: otherUser._id,
+          title: 'Session Cancelled',
+          body: `Your session for ${new Date(session.date).toLocaleDateString()} has been cancelled.`,
+          type: 'mentor'
+        });
+      }
+    }
 
     res.json({ session });
   } catch (e) {

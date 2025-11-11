@@ -9,17 +9,29 @@ function MentorDashboard({ user, onLogout }) {
   const [mentees, setMentees] = useState([]);
   const [assignments, setAssignments] = useState([]);
   const [sessions, setSessions] = useState([]);
+  const [pendingRequests, setPendingRequests] = useState([]);
   const [stats, setStats] = useState({
     totalMentees: 0,
     totalAssignments: 0,
     pendingGradings: 0,
-    upcomingSessions: 0
+    upcomingSessions: 0,
+    pendingRequests: 0
   });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetchAllData();
   }, []);
+
+  const handleSessionAction = async (sessionId, action) => {
+    try {
+      await api.patch(`/session/${sessionId}/status`, { status: action });
+      toast.success(`Session ${action === 'scheduled' ? 'accepted' : 'rejected'} successfully`);
+      fetchAllData(); // Refresh data
+    } catch (error) {
+      toast.error('Failed to update session status');
+    }
+  };
 
   const fetchAllData = async () => {
     try {
@@ -32,6 +44,10 @@ function MentorDashboard({ user, onLogout }) {
       setMentees(menteesRes.data.mentees || []);
       setAssignments(assignmentsRes.data.assignments || []);
       setSessions(sessionsRes.data.sessions || []);
+
+      // Separate pending requests from scheduled sessions
+      const pendingRequests = sessionsRes.data.sessions?.filter(s => s.status === 'pending') || [];
+      setPendingRequests(pendingRequests);
 
       // Calculate stats
       const pendingGradings = assignmentsRes.data.assignments?.reduce((sum, a) => {
@@ -46,7 +62,8 @@ function MentorDashboard({ user, onLogout }) {
         totalMentees: menteesRes.data.mentees?.length || 0,
         totalAssignments: assignmentsRes.data.assignments?.length || 0,
         pendingGradings,
-        upcomingSessions
+        upcomingSessions,
+        pendingRequests: pendingRequests.length
       });
     } catch (error) {
       toast.error('Failed to load dashboard data');
@@ -107,6 +124,18 @@ function MentorDashboard({ user, onLogout }) {
               <div>
                 <p className="text-gray-600 text-sm font-medium">Pending Gradings</p>
                 <p className="text-2xl font-bold text-gray-800 mt-1">{stats.pendingGradings}</p>
+              </div>
+              <div className="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                <Clock className="w-6 h-6 text-yellow-600" />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white/90 backdrop-blur rounded-xl p-6 shadow-lg">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-gray-600 text-sm font-medium">Pending Requests</p>
+                <p className="text-2xl font-bold text-gray-800 mt-1">{stats.pendingRequests}</p>
               </div>
               <div className="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
                 <Clock className="w-6 h-6 text-yellow-600" />
@@ -178,6 +207,41 @@ function MentorDashboard({ user, onLogout }) {
         {/* Recent Activity */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Recent Sessions */}
+          <div className="bg-white/90 backdrop-blur rounded-xl p-6 shadow-lg">
+            <h2 className="text-xl font-bold text-gray-800 mb-4">Session Requests</h2>
+            {pendingRequests.length === 0 ? (
+              <p className="text-gray-600">No pending session requests</p>
+            ) : (
+              <div className="space-y-3">
+                {pendingRequests.slice(0, 5).map((request) => (
+                  <div key={request._id} className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                    <p className="font-semibold text-gray-800">{request.student?.name}</p>
+                    <p className="text-sm text-gray-600">
+                      {new Date(request.date).toLocaleDateString()} at {request.time}
+                    </p>
+                    {request.topic && (
+                      <p className="text-xs text-gray-500 mt-1">Topic: {request.topic}</p>
+                    )}
+                    <div className="mt-2 flex space-x-2">
+                      <button
+                        onClick={() => handleSessionAction(request._id, 'scheduled')}
+                        className="px-3 py-1 bg-green-500 text-white text-xs rounded hover:bg-green-600"
+                      >
+                        Accept
+                      </button>
+                      <button
+                        onClick={() => handleSessionAction(request._id, 'cancelled')}
+                        className="px-3 py-1 bg-red-500 text-white text-xs rounded hover:bg-red-600"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           <div className="bg-white/90 backdrop-blur rounded-xl p-6 shadow-lg">
             <h2 className="text-xl font-bold text-gray-800 mb-4">Upcoming Sessions</h2>
             {sessions.filter(s => s.status === 'scheduled' && new Date(s.date) >= new Date()).length === 0 ? (

@@ -3,6 +3,7 @@ const router = require('express').Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
+const passport = require('passport');
 const User = require('../models/User');
 const PasswordResetToken = require('../models/PasswordResetToken');
 const { sendMail } = require('../utils/email');
@@ -144,6 +145,75 @@ router.post('/reset-password', async (req, res, next) => {
   } catch (e) {
     next(e);
   }
+});
+
+/* ------------------------------------------------------------------ */
+/* 2️⃣  Google OAuth routes                                            */
+/* ------------------------------------------------------------------ */
+
+// Initiate Google OAuth flow
+router.get(
+  '/google',
+  (req, res, next) => {
+    // Check if Google OAuth is configured
+    if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET || !process.env.GOOGLE_CALLBACK_URL) {
+      return res.status(503).json({ 
+        message: 'Google OAuth is not configured. Please set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and GOOGLE_CALLBACK_URL in environment variables.' 
+      });
+    }
+    passport.authenticate('google', { scope: ['profile', 'email'] })(req, res, next);
+  }
+);
+
+// Google callback - handles the redirect from Google
+router.get(
+  '/google/callback',
+  (req, res, next) => {
+    // Check if Google OAuth is configured
+    if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET || !process.env.GOOGLE_CALLBACK_URL) {
+      const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+      return res.redirect(`${frontendUrl}/login?error=oauth_not_configured`);
+    }
+    passport.authenticate('google', { 
+      failureRedirect: (() => {
+        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+        return `${frontendUrl}/login?error=oauth_failed`;
+      })(),
+      session: false 
+    })(req, res, next);
+  },
+  (req, res) => {
+    try {
+      // Successful authentication – create our own JWT
+      const token = jwt.sign(
+        { id: req.user._id, role: req.user.role },
+        process.env.JWT_SECRET,
+        { expiresIn: process.env.TOKEN_EXPIRES || '7d' }
+      );
+
+      // Build a redirect URL that sends the token back to the front‑end
+      const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+      const redirect = `${frontendUrl}/auth/google/callback?token=${token}`;
+      res.redirect(redirect);
+    } catch (error) {
+      console.error('Error in Google OAuth callback:', error);
+      // If something goes wrong, redirect to login
+      const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+      res.redirect(`${frontendUrl}/login?error=oauth_failed`);
+    }
+  }
+);
+
+/* ------------------------------------------------------------------ */
+/* 3️⃣  Logout (optional - clears Passport session)                   */
+/* ------------------------------------------------------------------ */
+router.get('/logout', (req, res) => {
+  req.logout((err) => {
+    if (err) {
+      return res.status(500).json({ message: 'Logout failed' });
+    }
+    res.json({ message: 'Logged out successfully' });
+  });
 });
 
 module.exports = router;

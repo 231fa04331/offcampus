@@ -22,10 +22,21 @@ function Bookings({ user, onLogout }) {
 
   const fetchBookings = async () => {
     try {
-      const response = await api.get('/booking/my');
+      console.log('Fetching bookings...');
+      const response = await api.get('/booking/my', {
+        headers: {
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache',
+          'Expires': '0',
+        }
+      });
+      console.log('Bookings response:', response.data);
       setBookings(response.data.bookings || []);
     } catch (error) {
-      toast.error('Failed to load bookings');
+      console.error('Failed to load bookings:', error);
+      console.error('Error response:', error.response);
+      toast.error(error.response?.data?.message || 'Failed to load bookings');
+      setBookings([]);
     } finally {
       setLoading(false);
     }
@@ -34,12 +45,15 @@ function Bookings({ user, onLogout }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
+      console.log('Creating booking with data:', formData);
       await api.post('/booking', formData);
       toast.success('Booking created successfully!');
       setShowForm(false);
       setFormData({ resource: '', date: '', from: '', to: '' });
       fetchBookings();
     } catch (error) {
+      console.error('Booking creation error:', error);
+      console.error('Error response:', error.response);
       toast.error(error.response?.data?.message || 'Failed to create booking');
     }
   };

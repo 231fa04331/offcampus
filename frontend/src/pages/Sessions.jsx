@@ -26,10 +26,18 @@ function Sessions({ user, onLogout }) {
 
   const fetchSessions = async () => {
     try {
-      const response = await api.get('/session/my');
+      const response = await api.get('/session/my', {
+        headers: {
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache',
+          'Expires': '0',
+        }
+      });
       setSessions(response.data.sessions || []);
     } catch (error) {
+      console.error('Failed to load sessions:', error);
       toast.error('Failed to load sessions');
+      setSessions([]);
     } finally {
       setLoading(false);
     }

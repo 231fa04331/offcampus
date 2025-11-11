@@ -31,8 +31,7 @@ const UserSchema = new mongoose.Schema(
 );
 
 // Indexes for better query performance
-UserSchema.index({ email: 1 });
-UserSchema.index({ userId: 1 });
+// Note: email and userId already have unique indexes from schema definition above
 UserSchema.index({ role: 1 });
 UserSchema.index({ googleId: 1 }, { sparse: true });
 UserSchema.index({ 'profile.location': '2dsphere' }); // Geospatial index for location-based queries

@@ -33,8 +33,10 @@ function Register({ onLogin }) {
         }
       });
       
-      toast.success('Registration successful! Please login.');
-      navigate('/login');
+      const { token, user } = response.data;
+      onLogin(user, token);
+      toast.success(`Welcome, ${user.name}!`);
+      navigate('/dashboard');
     } catch (error) {
       toast.error(error.response?.data?.message || 'Registration failed');
     } finally {

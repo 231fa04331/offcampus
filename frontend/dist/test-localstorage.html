@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>LocalStorage Diagnostic</title>
+</head>
+<body>
+    <h1>LocalStorage Diagnostic</h1>
+    <div id="output"></div>
+    <script>
+        const output = document.getElementById('output');
+        
+        // Check localStorage
+        const user = localStorage.getItem('user');
+        const token = localStorage.getItem('token');
+        
+        output.innerHTML = `
+            <h2>Current LocalStorage:</h2>
+            <p><strong>User:</strong> ${user || 'NOT FOUND'}</p>
+            <p><strong>Token:</strong> ${token ? 'EXISTS' : 'NOT FOUND'}</p>
+            
+            ${user ? `<p><strong>Parsed User:</strong></p><pre>${JSON.stringify(JSON.parse(user), null, 2)}</pre>` : ''}
+            
+            <button onclick="clearStorage()">Clear LocalStorage</button>
+            <button onclick="testUser()">Test with Sample User</button>
+        `;
+        
+        function clearStorage() {
+            localStorage.clear();
+            alert('LocalStorage cleared! Refresh page.');
+        }
+        
+        function testUser() {
+            const testUser = {
+                name: "Test User",
+                email: "test@example.com",
+                role: "student"
+            };
+            localStorage.setItem('user', JSON.stringify(testUser));
+            localStorage.setItem('token', 'test-token');
+            alert('Test user set! Refresh page.');
+        }
+    </script>
+</body>
+</html>

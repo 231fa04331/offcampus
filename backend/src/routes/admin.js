@@ -169,10 +169,51 @@ router.get('/deletion-requests', requireRole('admin'), async (req, res, next) =>
       .select('userId name email role profile deletedAt')
       .lean();
     
-    res.json({ users });
+    res.json({ lowEngagers });
   } catch (e) {
     next(e);
   }
+});
+
+/* ---------- Review mentor request (admin only) ---------- */
+router.patch('/mentor-request/:matchId', requireRole('admin'), async (req, res, next) => {
+    try {
+        const { matchId } = req.params;
+        const { status } = req.body; // 'active' or 'rejected'
+
+        const match = await MentorMatch.findById(matchId);
+        if (!match) {
+            return res.status(404).json({ message: 'Mentor request not found' });
+        }
+
+        match.status = status;
+        await match.save();
+
+        if (status === 'active') {
+            // Update student's mentor reference
+            await User.findByIdAndUpdate(match.student, { mentor: match.mentor });
+
+            // Notify student
+            await Notification.create({
+                userId: match.student,
+                title: 'Mentor Request Approved',
+                body: `Your request for a mentor has been approved.`,
+                type: 'mentor'
+            });
+        } else {
+            // Notify student of rejection
+            await Notification.create({
+                userId: match.student,
+                title: 'Mentor Request Rejected',
+                body: `Your request for a mentor has been rejected.`,
+                type: 'mentor'
+            });
+        }
+
+        res.json({ message: `Mentor request ${status}.` });
+    } catch (e) {
+        next(e);
+    }
 });
 
 /* ---------- Get all users by role ---------- */

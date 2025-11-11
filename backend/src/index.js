@@ -3,7 +3,11 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
+const cookieParser = require('cookie-parser');
+const session = require('express-session');
+const passport = require('passport');
 const connectDB = require('./config/db');
+const { configurePassport } = require('./config/passport');
 
 const protect = require('./middleware/auth');
 const { errorHandler } = require('./middleware/errorHandler');
@@ -26,11 +30,37 @@ const oauthRoutes = require('./routes/oauth');
 const broadcastRoutes = require('./routes/broadcast');
 const timetableRoutes = require('./routes/timetable');
 
+// Initialize passport configuration
+configurePassport();
+
 const app = express();
 
-app.use(cors());
+// CORS configuration - allow credentials for OAuth
+app.use(cors({ 
+  origin: process.env.FRONTEND_URL || 'http://localhost:3000', 
+  credentials: true 
+}));
 app.use(express.json());
 app.use(morgan('dev'));
+app.use(cookieParser());
+
+// Session configuration (required for Passport)
+app.use(
+  session({
+    secret: process.env.JWT_SECRET || 'supersecretkey',
+    resave: false,
+    saveUninitialized: false,
+    cookie: { 
+      httpOnly: true, 
+      maxAge: 24 * 60 * 60 * 1000, // 1 day
+      secure: process.env.NODE_ENV === 'production' // HTTPS in production
+    }
+  })
+);
+
+// Initialize Passport
+app.use(passport.initialize());
+app.use(passport.session());
 
 /* ---------- API routes ---------- */
 app.use('/api/auth', authRoutes);
@@ -55,7 +85,7 @@ app.use('/api/timetable', protect, timetableRoutes);
 app.use(errorHandler);
 
 /* ---------- Start server ---------- */
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 5000;
 connectDB().then(() => {
   app.listen(PORT, '127.0.0.1', () => console.log(`🚀 Server running on port ${PORT}`));
 });

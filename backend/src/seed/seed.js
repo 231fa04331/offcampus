@@ -9,6 +9,7 @@ const Timetable = require('../models/Timetable');
 const Notification = require('../models/Notification');
 const MentorMatch = require('../models/MentorMatch');
 const ResourceBooking = require('../models/ResourceBooking');
+const Club = require('../models/Club');
 
 const SAMPLE_USERS = [
   // admin
@@ -53,6 +54,61 @@ const SAMPLE_USERS = [
     email: 'karan.student@example.com',
     password: 'student123',
     profile: { college: 'ByteXL University', year: 2, commuting: false }
+  }
+];
+
+const SAMPLE_CLUBS = [
+  {
+    name: 'Computer Science Club',
+    description: 'A club for computer science enthusiasts to learn and collaborate on projects.',
+    category: 'technical',
+    president: null, // Will be set to mentor001
+    members: [],
+    status: 'active',
+    meetingSchedule: {
+      day: 'Wednesday',
+      time: '6:00 PM',
+      location: 'Room 301'
+    }
+  },
+  {
+    name: 'Sports Club',
+    description: 'Organize sports events and promote physical fitness among students.',
+    category: 'sports',
+    president: null, // Will be set to mentor002
+    members: [],
+    status: 'active',
+    meetingSchedule: {
+      day: 'Friday',
+      time: '5:00 PM',
+      location: 'Sports Ground'
+    }
+  },
+  {
+    name: 'Cultural Club',
+    description: 'Celebrate diversity through cultural events and performances.',
+    category: 'cultural',
+    president: null, // Will be set to mentor001
+    members: [],
+    status: 'active',
+    meetingSchedule: {
+      day: 'Saturday',
+      time: '4:00 PM',
+      location: 'Auditorium'
+    }
+  },
+  {
+    name: 'Debate Club',
+    description: 'Enhance public speaking and critical thinking skills through debates.',
+    category: 'academic',
+    president: null, // Will be set to mentor002
+    members: [],
+    status: 'active',
+    meetingSchedule: {
+      day: 'Thursday',
+      time: '7:00 PM',
+      location: 'Room 205'
+    }
   }
 ];
 
@@ -167,6 +223,23 @@ async function createBookings() {
   }
 }
 
+async function createClubs() {
+  const mentors = await User.find({ role: 'mentor' });
+
+  for (let i = 0; i < SAMPLE_CLUBS.length; i++) {
+    const club = SAMPLE_CLUBS[i];
+    const existing = await Club.findOne({ name: club.name });
+    if (existing) continue;
+
+    // Assign president based on index
+    const president = mentors[i % mentors.length];
+    club.president = president._id;
+
+    await Club.create(club);
+    console.log(`Club ${club.name} created with president ${president.name}`);
+  }
+}
+
 async function createMentorMatches() {
   // Assign each student a random mentor if not already assigned
   const mentors = await User.find({ role: 'mentor' });
@@ -190,13 +263,14 @@ async function seed() {
   try {
     await connectDB();
 
-    await Promise.all([
-      createUsers(),
-      createTimetables(),
-      createNotifications(),
-      createBookings(),
-      createMentorMatches()
-    ]);
+  await Promise.all([
+    createUsers(),
+    createTimetables(),
+    createNotifications(),
+    createBookings(),
+    createClubs(),
+    createMentorMatches()
+  ]);
     // hello
 
     console.log('✅ Seeding completed');
